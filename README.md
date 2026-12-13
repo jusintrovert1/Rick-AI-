@@ -1,0 +1,2 @@
+# Rick-AI-
+RICK AI, YOUR AI, YOUR WORLD 
