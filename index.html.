@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#10131c">
+<title>RICK AI</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#10131c;color:#fff;
+ font-family:Arial,sans-serif;height:100dvh;
+ display:flex;flex-direction:column
+}
+header{
+ padding:18px;background:#171c28;
+ border-bottom:1px solid #303747;
+ display:flex;justify-content:space-between;
+ align-items:center
+}
+.logo{font-size:23px;font-weight:800;letter-spacing:2px}
+.status{font-size:12px;color:#61d69a}
+main{
+ flex:1;overflow-y:auto;padding:20px;
+ display:flex;flex-direction:column;gap:15px
+}
+.welcome{text-align:center;margin:auto 0}
+.welcome h1{font-size:32px}
+.welcome p{color:#aab2c2}
+.message{
+ max-width:85%;padding:13px 16px;
+ border-radius:15px;line-height:1.5;
+ white-space:pre-wrap;overflow-wrap:anywhere
+}
+.user{align-self:flex-end;background:#315ee8}
+.ai{align-self:flex-start;background:#202838}
+footer{
+ padding:12px;background:#171c28;
+ border-top:1px solid #303747
+}
+form{display:flex;gap:9px}
+input{
+ flex:1;min-width:0;padding:14px;
+ border:1px solid #394356;border-radius:12px;
+ background:#101722;color:white;font-size:16px
+}
+button{
+ border:0;border-radius:12px;padding:0 18px;
+ background:#4774ff;color:white;font-weight:bold;
+ font-size:15px
+}
+button:disabled{opacity:.5}
+.small{text-align:center;color:#8490a5;font-size:11px;margin-top:9px}
+</style>
+</head>
+
+<body>
+<header>
+ <div class="logo">RICK AI</div>
+ <div class="status">● AI ASSISTANT</div>
+</header>
+
+<main id="chat">
+ <div class="welcome" id="welcome">
+  <h1>Welcome to RICK AI</h1>
+  <p>Your AI. Your world.</p>
+  <p>Ask me anything. Let's get started.</p>
+ </div>
+</main>
+
+<footer>
+ <form id="form">
+  <input id="question" placeholder="Message RICK AI..." autocomplete="off" required>
+  <button id="send" type="submit">SEND</button>
+ </form>
+ <div class="small">RICK AI · General-purpose AI assistant</div>
+</footer>
+
+<script>
+const chat=document.getElementById("chat");
+const form=document.getElementById("form");
+const input=document.getElementById("question");
+const send=document.getElementById("send");
+const welcome=document.getElementById("welcome");
+
+let history=[];
+
+function addMessage(text,role){
+ if(welcome) welcome.remove();
+ const div=document.createElement("div");
+ div.className="message "+role;
+ div.textContent=text;
+ chat.appendChild(div);
+ chat.scrollTop=chat.scrollHeight;
+}
+
+form.addEventListener("submit",async(e)=>{
+ e.preventDefault();
+ const question=input.value.trim();
+ if(!question)return;
+
+ addMessage(question,"user");
+ history.push({role:"user",content:question});
+ input.value="";
+ send.disabled=true;
+ send.textContent="...";
+
+ const loading=document.createElement("div");
+ loading.className="message ai";
+ loading.textContent="RICK AI is thinking...";
+ chat.appendChild(loading);
+
+ try{
+  const response=await fetch(
+   "https://text.pollinations.ai/openai",
+   {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+     model:"openai-fast",
+     messages:[
+      {
+       role:"system",
+       content:"You are RICK AI, a helpful, intelligent general-purpose assistant. Answer clearly, accurately and naturally."
+      },
+      ...history
+     ]
+    })
+   }
+  );
+
+  if(!response.ok)throw new Error("AI service returned "+response.status);
+
+  const data=await response.json();
+  const answer=data.choices?.[0]?.message?.content;
+
+  if(!answer)throw new Error("No answer received");
+
+  loading.textContent=answer;
+  history.push({role:"assistant",content:answer});
+ }catch(error){
+  loading.textContent="Sorry, I couldn't connect right now. Please try again. ("+error.message+")";
+  history.pop();
+ }
+ send.disabled=false;
+ send.textContent="SEND";
+ input.focus();
+ chat.scrollTop=chat.scrollHeight;
+});
+</script>
+</body>
+</html>
